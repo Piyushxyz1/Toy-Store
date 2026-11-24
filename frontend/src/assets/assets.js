@@ -42,6 +42,7 @@ import food_29 from './food_29.png'
 import food_30 from './food_30.png'
 import batman from "./batman-lego.jpg"
 import harrypotter from  './harry-potter.jpg'
+import boardgames from "./chameleon.png"
 
 import add_icon_white from './add_icon_white.png'
 import add_icon_green from './add_icon_green.png'
@@ -106,6 +107,10 @@ export const menu_list = [
     {
         menu_name: "Sports",
         menu_image: sports
+    },
+    {
+        menu_name: "Board Games",
+        menu_image: boardgames
     },
    ]
 
