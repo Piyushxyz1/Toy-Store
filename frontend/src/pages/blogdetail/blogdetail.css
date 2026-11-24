@@ -549,8 +549,6 @@
 
 
 
-   ARTICLE MAIN
-
 
 .article-main {
   background: var(--paper);
@@ -632,8 +630,6 @@
 }
 
 
-
-   ARTICLE CONTENT
 
 
 .article-content {
@@ -760,9 +756,6 @@
   color: var(--accent);
 }
 
-
-
-   BLOCKQUOTE
 
 
 .article-rich-content blockquote {
