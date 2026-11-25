@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useContext } from "react";
 import { StoreContext } from "../../context/StoreContext";
-import "./ReviewSection.css";
+import "./reviewsection.css";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
