@@ -1,40 +1,59 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { StoreContext } from '../../context/StoreContext';
-import { toysData } from '../../assets/toydetail';
-import './Toydetails.css';
+import {toysData  } from '../../assets/toydetail';
+import './toydetails.css';
+
+const FALLBACK_GALLERY = [
+  'https://images.pexels.com/photos/163036/mario-luigi-yoschi-figures-163036.jpeg?auto=compress&cs=tinysrgb&w=800',
+  'https://images.pexels.com/photos/3661193/pexels-photo-3661193.jpeg?auto=compress&cs=tinysrgb&w=800',
+  'https://images.pexels.com/photos/35619/capri-ford-oldtimer-automotive.jpg?auto=compress&cs=tinysrgb&w=800',
+];
 
 const resolveImageSrc = (img, url) => {
-  if (!img) return '';
-  if (/^https?:\/\//i.test(img) || img.startsWith('data:')) return img;
+  if (!img || typeof img !== 'string') return '';
+  const trimmed = img.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) {
+    return trimmed;
+  }
   const base = (url || '').replace(/\/+$/, '');
-  const file = String(img).replace(/^\/+/, '');
+  const file = trimmed.replace(/^\/+/, '');
   return base ? `${base}/images/${file}` : `/images/${file}`;
 };
 
-// Always builds a multi-image gallery + rich specs even if backend only sends 1 Image
 const attachFrontendDetails = (backendItem) => {
   if (!backendItem) return null;
 
   const itemCategory = String(
     backendItem.Category || backendItem.category || ''
-  ).toLowerCase();
+  )
+    .trim()
+    .toLowerCase();
 
-  // Match by Category from toysData, or fall back to toysData[0] so Gallery is NEVER empty
   const template =
     toysData.find((t) => t._id === (backendItem._id || backendItem.id)) ||
     toysData.find((t) => t.Category.toLowerCase() === itemCategory) ||
-    toysData[0];
+    toysData[0] || {
+      Gallery: FALLBACK_GALLERY,
+      Highlights: [],
+      Specifications: {},
+    };
 
-  const mainBackendImg = backendItem.Image || backendItem.image;
-  const extraTemplateImgs = (template.Gallery || []).filter(
-    (img) => img !== mainBackendImg
-  );
+  const mainBackendImg = backendItem.Image || backendItem.image || '';
+  const templateGallery =
+    Array.isArray(template.Gallery) && template.Gallery.length > 0
+      ? template.Gallery
+      : FALLBACK_GALLERY;
+
+  const combinedGallery = Array.from(
+    new Set([mainBackendImg, ...templateGallery, ...FALLBACK_GALLERY].filter(Boolean))
+  ).slice(0, 4);
 
   return {
     ...template,
     ...backendItem,
-    Gallery: [mainBackendImg, ...extraTemplateImgs].filter(Boolean),
+    Gallery: combinedGallery,
   };
 };
 
@@ -43,27 +62,27 @@ const ToyDetails = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const context = useContext(StoreContext) || {};
   const {
-    url = '',
-    food_list = [],
-    toy_list = [],
+    url,
+    list = [],
     cartItems = {},
     addToCart,
     removeFromCart,
-  } = context;
+    fetchList,
+  } = useContext(StoreContext);
+
+  const findInList = (items) =>
+    Array.isArray(items)
+      ? items.find((entry) => String(entry._id || entry.id) === String(id))
+      : null;
 
   const [toy, setToy] = useState(() => {
     const stateItem = location.state?.item;
-    if (stateItem && (stateItem._id === id || stateItem.id === id)) {
+    if (stateItem && String(stateItem._id || stateItem.id) === String(id)) {
       return attachFrontendDetails(stateItem);
     }
-    const found =
-      (Array.isArray(toy_list) ? toy_list : []).find((e) => e._id === id) ||
-      (Array.isArray(food_list) ? food_list : []).find((e) => e._id === id) ||
-      toysData.find((e) => e._id === id);
-
-    return attachFrontendDetails(found);
+    const matched = findInList(list);
+    return matched ? attachFrontendDetails(matched) : null;
   });
 
   const [activeImgIndex, setActiveImgIndex] = useState(0);
@@ -75,53 +94,45 @@ const ToyDetails = () => {
     setError(null);
 
     const stateItem = location.state?.item;
-    if (stateItem && (stateItem._id === id || stateItem.id === id)) {
+    if (stateItem && String(stateItem._id || stateItem.id) === String(id)) {
       setToy(attachFrontendDetails(stateItem));
       setLoading(false);
       return;
     }
 
-    const listMatch =
-      (Array.isArray(toy_list) ? toy_list : []).find((e) => e._id === id) ||
-      (Array.isArray(food_list) ? food_list : []).find((e) => e._id === id) ||
-      toysData.find((e) => e._id === id);
-
-    if (listMatch) {
-      setToy(attachFrontendDetails(listMatch));
+    const matched = findInList(list);
+    if (matched) {
+      setToy(attachFrontendDetails(matched));
       setLoading(false);
       return;
     }
 
-    if (!url) {
-      setLoading(false);
-      return;
+    // If list hasn't loaded yet on a direct page visit/reload, fetch it
+    if (typeof fetchList === 'function' && (!Array.isArray(list) || list.length === 0)) {
+      let active = true;
+      setLoading(true);
+
+      fetchList()
+        .then((fetchedItems) => {
+          if (!active) return;
+          const foundAfterFetch = findInList(fetchedItems);
+          setToy(foundAfterFetch ? attachFrontendDetails(foundAfterFetch) : null);
+        })
+        .catch((err) => {
+          if (!active) return;
+          setError(err.message || 'Could not load product details.');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+
+      return () => {
+        active = false;
+      };
     }
 
-    let active = true;
-    setLoading(true);
-
-    fetch(`${url}/api/food/${id}`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Could not load product details.');
-        return res.json();
-      })
-      .then((data) => {
-        if (!active) return;
-        const raw = data.data || data.toy || data;
-        setToy(attachFrontendDetails(raw));
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err.message);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [id, url, toy_list, food_list, location.state]);
+    setLoading(false);
+  }, [id, list, location.state, fetchList]);
 
   if (loading) {
     return (
@@ -170,7 +181,10 @@ const ToyDetails = () => {
   const reviewCount = toy.ReviewCount ?? toy.reviewCount ?? 24;
   const sku = toy.sku || toy.SKU || productId;
 
-  const galleryUrls = (toy.Gallery || []).map((src) => resolveImageSrc(src, url));
+  const galleryUrls = (toy.Gallery || [])
+    .map((src) => resolveImageSrc(src, url))
+    .filter(Boolean);
+
   const mainImageSrc = galleryUrls[activeImgIndex] || galleryUrls[0] || '';
   const quantityInCart = cartItems[productId] || 0;
   const isOutOfStock = stock <= 0;
@@ -185,23 +199,51 @@ const ToyDetails = () => {
         <div className="toy-gallery">
           <div className="toy-main-image-wrap">
             {mainImageSrc ? (
-              <img src={mainImageSrc} alt={name} className="toy-main-image" />
+              <img
+                src={mainImageSrc}
+                alt={name}
+                className="toy-main-image"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = FALLBACK_GALLERY[0];
+                }}
+              />
             ) : (
               <div className="toy-image-placeholder">No image available</div>
             )}
           </div>
 
-          {galleryUrls.length > 1 && (
-            <div className="toy-thumbnails" role="list" aria-label="Product angles">
+          {galleryUrls.length > 0 && (
+            <div
+              className="toy-thumbnails"
+              style={{ display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' }}
+            >
               {galleryUrls.map((imgSrc, idx) => (
                 <button
                   key={`${imgSrc}-${idx}`}
                   type="button"
                   className={`toy-thumb-btn ${idx === activeImgIndex ? 'active' : ''}`}
                   onClick={() => setActiveImgIndex(idx)}
-                  aria-label={`View image ${idx + 1} of ${name}`}
+                  style={{
+                    width: '76px',
+                    height: '64px',
+                    padding: 0,
+                    border: idx === activeImgIndex ? '2px solid #ea580c' : '2px solid #cbd5e1',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    background: '#f1f5f9',
+                  }}
                 >
-                  <img src={imgSrc} alt={`${name} view ${idx + 1}`} />
+                  <img
+                    src={imgSrc}
+                    alt={`${name} view ${idx + 1}`}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = FALLBACK_GALLERY[idx % FALLBACK_GALLERY.length];
+                    }}
+                  />
                 </button>
               ))}
             </div>
