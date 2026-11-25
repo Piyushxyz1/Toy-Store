@@ -1,38 +1,62 @@
-import React, { useContext, useState } from 'react';
-import './fooditem.css'
+import React, { useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
+import './fooditem.css';
 import { assets } from '../../assets/assets';
 import { StoreContext } from '../../context/StoreContext';
 
 const FoodItems = ({ item }) => {
+  const { cartItems, addToCart, removeFromCart, url } = useContext(StoreContext);
+  const navigate = useNavigate();
 
-  const [itemCount,SetItemCount] = useState(0);
-  const {cartItems,setCartItems,addToCart,removeFromCart,url} = useContext(StoreContext);
-  
-  const { _id, Name, Description, Image, Price} = item
+  const { _id, Name, Description, Image, Price } = item;
+
+  const handleOpenDetails = () => {
+    // Optionally pass `item` in route state for instant display before fetch completes
+    navigate(`/food/${_id}`, { state: { item } });
+  };
+
   return (
-    
-      <div className="food-item">
-        <div className="food-item-img-container">
-          <img className='food-item-img' src={url+"/images/"+Image} alt="" />
-          {!cartItems[_id]?<img className='add' src = {assets.add_icon_white}  onClick={()=>addToCart(_id)} alt = " "/>:
-            <div className='food-item-counter'>
-              <img src = {assets.remove_icon_red} alt ="" onClick={()=>removeFromCart(_id)}  />
-              <p>{cartItems[_id]}</p>
-              <img src = {assets.add_icon_green} alt ="" onClick={()=>addToCart(_id)} />
-            </div>}
-        </div>
-        <div className="food-item-info">
-          <div className="food-item-name-rating">
-            <h3>{Name}</h3>
-            <img src={assets.rating_starts} alt="" />
+    <div className="food-item">
+      <div className="food-item-img-container">
+        <img className="food-item-img" src={url + "/images/" + Image} alt={Name} />
+        {!cartItems[_id] ? (
+          <img
+            className="add"
+            src={assets.add_icon_white}
+            onClick={() => addToCart(_id)}
+            alt="Add to cart"
+          />
+        ) : (
+          <div className="food-item-counter">
+            <img
+              src={assets.remove_icon_red}
+              alt="Remove from cart"
+              onClick={() => removeFromCart(_id)}
+            />
+            <p>{cartItems[_id]}</p>
+            <img
+              src={assets.add_icon_green}
+              alt="Add more"
+              onClick={() => addToCart(_id)}
+            />
           </div>
-          <p className="food-item-desc">{Description}</p>
-          <p className="food-item-price">${Price}</p>
-        </div>
+        )}
       </div>
+      <div className="food-item-info">
+        <div className="food-item-name-rating">
+          <h3
+            onClick={handleOpenDetails}
+            style={{ cursor: 'pointer' }}
+          >
+            {Name}
+          </h3>
+          <img src={assets.rating_starts} alt="" />
+        </div>
+        <p className="food-item-desc">{Description}</p>
+        <p className="food-item-price">${Price}</p>
+      </div>
+    </div>
+  );
+};
 
-   
-  )
-}
-
-export default FoodItems
+export default FoodItems;
