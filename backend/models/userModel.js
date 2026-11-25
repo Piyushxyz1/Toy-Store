@@ -24,7 +24,10 @@ cartData:{
 type:Object,default:{}
 }
 
-},{minimize:false},{timestamps:true})
+}, {
+  minimize: false,
+  timestamps: true
+});
 
 
 export const userModel = mongoose.models.userModel || mongoose.model('userModel',userSchema);

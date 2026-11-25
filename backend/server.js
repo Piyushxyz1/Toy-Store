@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser'
 import cartRoutes from "./routes/cartRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import contactRouter from "./routes/contactRoutes.js";
+import reviewRouter from "./routes/reviewRoutes.js";
 
 configDotenv()
 
@@ -32,6 +33,7 @@ app.use('/api/users',userRoutes)
 app.use('/api/cart',cartRoutes)
 app.use("/api/orders",orderRoutes)
 app.use("/api/contact", contactRouter);
+app.use("/api/reviews", reviewRouter);
 
 app.listen(PORT,()=>{
 connectDB()

@@ -1,7 +1,9 @@
+
 import React, { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { StoreContext } from '../../context/StoreContext';
-import {toysData  } from '../../assets/toydetail';
+import { toysData } from '../../assets/toydetail';
+import ReviewSection from '../../components/reviewsection/ReviewSection';
 import './toydetails.css';
 
 const FALLBACK_GALLERY = [
@@ -12,13 +14,18 @@ const FALLBACK_GALLERY = [
 
 const resolveImageSrc = (img, url) => {
   if (!img || typeof img !== 'string') return '';
+
   const trimmed = img.trim();
+
   if (!trimmed) return '';
+
   if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) {
     return trimmed;
   }
+
   const base = (url || '').replace(/\/+$/, '');
   const file = trimmed.replace(/^\/+/, '');
+
   return base ? `${base}/images/${file}` : `/images/${file}`;
 };
 
@@ -32,8 +39,12 @@ const attachFrontendDetails = (backendItem) => {
     .toLowerCase();
 
   const template =
-    toysData.find((t) => t._id === (backendItem._id || backendItem.id)) ||
-    toysData.find((t) => t.Category.toLowerCase() === itemCategory) ||
+    toysData.find(
+      (t) => t._id === (backendItem._id || backendItem.id)
+    ) ||
+    toysData.find(
+      (t) => t.Category.toLowerCase() === itemCategory
+    ) ||
     toysData[0] || {
       Gallery: FALLBACK_GALLERY,
       Highlights: [],
@@ -41,13 +52,16 @@ const attachFrontendDetails = (backendItem) => {
     };
 
   const mainBackendImg = backendItem.Image || backendItem.image || '';
+
   const templateGallery =
     Array.isArray(template.Gallery) && template.Gallery.length > 0
       ? template.Gallery
       : FALLBACK_GALLERY;
 
   const combinedGallery = Array.from(
-    new Set([mainBackendImg, ...templateGallery, ...FALLBACK_GALLERY].filter(Boolean))
+    new Set(
+      [mainBackendImg, ...templateGallery, ...FALLBACK_GALLERY].filter(Boolean)
+    )
   ).slice(0, 4);
 
   return {
@@ -73,15 +87,20 @@ const ToyDetails = () => {
 
   const findInList = (items) =>
     Array.isArray(items)
-      ? items.find((entry) => String(entry._id || entry.id) === String(id))
+      ? items.find(
+          (entry) => String(entry._id || entry.id) === String(id)
+        )
       : null;
 
   const [toy, setToy] = useState(() => {
     const stateItem = location.state?.item;
+
     if (stateItem && String(stateItem._id || stateItem.id) === String(id)) {
       return attachFrontendDetails(stateItem);
     }
+
     const matched = findInList(list);
+
     return matched ? attachFrontendDetails(matched) : null;
   });
 
@@ -94,6 +113,7 @@ const ToyDetails = () => {
     setError(null);
 
     const stateItem = location.state?.item;
+
     if (stateItem && String(stateItem._id || stateItem.id) === String(id)) {
       setToy(attachFrontendDetails(stateItem));
       setLoading(false);
@@ -101,25 +121,34 @@ const ToyDetails = () => {
     }
 
     const matched = findInList(list);
+
     if (matched) {
       setToy(attachFrontendDetails(matched));
       setLoading(false);
       return;
     }
 
-    // If list hasn't loaded yet on a direct page visit/reload, fetch it
-    if (typeof fetchList === 'function' && (!Array.isArray(list) || list.length === 0)) {
+    if (
+      typeof fetchList === 'function' &&
+      (!Array.isArray(list) || list.length === 0)
+    ) {
       let active = true;
+
       setLoading(true);
 
       fetchList()
         .then((fetchedItems) => {
           if (!active) return;
+
           const foundAfterFetch = findInList(fetchedItems);
-          setToy(foundAfterFetch ? attachFrontendDetails(foundAfterFetch) : null);
+
+          setToy(
+            foundAfterFetch ? attachFrontendDetails(foundAfterFetch) : null
+          );
         })
         .catch((err) => {
           if (!active) return;
+
           setError(err.message || 'Could not load product details.');
         })
         .finally(() => {
@@ -134,6 +163,19 @@ const ToyDetails = () => {
     setLoading(false);
   }, [id, list, location.state, fetchList]);
 
+  // Update product rating after a customer submits a review
+  const handleReviewSubmitted = (averageRating, numReviews) => {
+    setToy((prev) => {
+      if (!prev) return prev;
+
+      return {
+        ...prev,
+        averageRating,
+        numReviews,
+      };
+    });
+  };
+
   if (loading) {
     return (
       <div className="toy-details-state">
@@ -146,6 +188,7 @@ const ToyDetails = () => {
     return (
       <div className="toy-details-state">
         <p className="toy-error">{error}</p>
+
         <button className="toy-back-btn" onClick={() => navigate(-1)}>
           Go Back
         </button>
@@ -157,7 +200,11 @@ const ToyDetails = () => {
     return (
       <div className="toy-details-state">
         <h2>Toy Not Found</h2>
-        <p>The product you are looking for is unavailable or has been moved.</p>
+
+        <p>
+          The product you are looking for is unavailable or has been moved.
+        </p>
+
         <button className="toy-back-btn" onClick={() => navigate('/')}>
           Back to Store
         </button>
@@ -170,33 +217,45 @@ const ToyDetails = () => {
   const price = Number(toy.Price ?? toy.price ?? 0);
   const compareAtPrice = toy.CompareAtPrice ?? toy.compareAtPrice ?? null;
   const description = toy.Description || toy.description || '';
-  const longDescription = toy.LongDescription || toy.longDescription || description;
+  const longDescription =
+    toy.LongDescription || toy.longDescription || description;
+
   const category = toy.Category || toy.category || 'Toys';
   const brand = toy.Brand || toy.brand || 'Featured Brand';
   const ageRange = toy.AgeRange || toy.ageRange || 'All Ages';
   const material = toy.Material || toy.material || 'Standard Toy Grade';
   const dimensions = toy.Dimensions || toy.dimensions || 'Standard';
+
   const stock = typeof toy.Stock === 'number' ? toy.Stock : 15;
-  const rating = toy.Rating ?? toy.rating ?? 4.8;
-  const reviewCount = toy.ReviewCount ?? toy.reviewCount ?? 24;
+
+  // Dynamic ratings from MongoDB
+  const rating = Number(toy.averageRating ?? 0);
+  const reviewCount = Number(toy.numReviews ?? 0);
+
   const sku = toy.sku || toy.SKU || productId;
 
   const galleryUrls = (toy.Gallery || [])
     .map((src) => resolveImageSrc(src, url))
     .filter(Boolean);
 
-  const mainImageSrc = galleryUrls[activeImgIndex] || galleryUrls[0] || '';
+  const mainImageSrc =
+    galleryUrls[activeImgIndex] || galleryUrls[0] || '';
+
   const quantityInCart = cartItems[productId] || 0;
   const isOutOfStock = stock <= 0;
 
   return (
     <section className="toy-details-page">
+
       <button className="toy-back-btn" onClick={() => navigate(-1)}>
         &larr; Back
       </button>
 
       <div className="toy-details-grid">
+
+        {/* Product Gallery */}
         <div className="toy-gallery">
+
           <div className="toy-main-image-wrap">
             {mainImageSrc ? (
               <img
@@ -209,26 +268,38 @@ const ToyDetails = () => {
                 }}
               />
             ) : (
-              <div className="toy-image-placeholder">No image available</div>
+              <div className="toy-image-placeholder">
+                No image available
+              </div>
             )}
           </div>
 
           {galleryUrls.length > 0 && (
             <div
               className="toy-thumbnails"
-              style={{ display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' }}
+              style={{
+                display: 'flex',
+                gap: '10px',
+                marginTop: '12px',
+                flexWrap: 'wrap',
+              }}
             >
               {galleryUrls.map((imgSrc, idx) => (
                 <button
                   key={`${imgSrc}-${idx}`}
                   type="button"
-                  className={`toy-thumb-btn ${idx === activeImgIndex ? 'active' : ''}`}
+                  className={`toy-thumb-btn ${
+                    idx === activeImgIndex ? 'active' : ''
+                  }`}
                   onClick={() => setActiveImgIndex(idx)}
                   style={{
                     width: '76px',
                     height: '64px',
                     padding: 0,
-                    border: idx === activeImgIndex ? '2px solid #ea580c' : '2px solid #cbd5e1',
+                    border:
+                      idx === activeImgIndex
+                        ? '2px solid #ea580c'
+                        : '2px solid #cbd5e1',
                     borderRadius: '8px',
                     overflow: 'hidden',
                     cursor: 'pointer',
@@ -238,10 +309,16 @@ const ToyDetails = () => {
                   <img
                     src={imgSrc}
                     alt={`${name} view ${idx + 1}`}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      display: 'block',
+                    }}
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = FALLBACK_GALLERY[idx % FALLBACK_GALLERY.length];
+                      e.currentTarget.src =
+                        FALLBACK_GALLERY[idx % FALLBACK_GALLERY.length];
                     }}
                   />
                 </button>
@@ -250,7 +327,9 @@ const ToyDetails = () => {
           )}
         </div>
 
+        {/* Product Information */}
         <div className="toy-info-panel">
+
           <div className="toy-meta-top">
             <span className="toy-category-badge">{category}</span>
             <span className="toy-brand-text">{brand}</span>
@@ -259,12 +338,23 @@ const ToyDetails = () => {
 
           <h1 className="toy-title">{name}</h1>
 
+          {/* Dynamic Product Rating */}
           <div className="toy-rating-row">
-            <span className="toy-rating-score">&#9733; {rating}</span>
-            <span className="toy-review-count">({reviewCount} verified reviews)</span>
+            <span className="toy-rating-score">
+              ★ {rating > 0 ? rating.toFixed(1) : 'No ratings'}
+            </span>
+
+            <span className="toy-review-count">
+              ({reviewCount} customer reviews)
+            </span>
+
             <span
               className={`toy-stock-pill ${
-                isOutOfStock ? 'out' : stock <= 5 ? 'low' : 'in'
+                isOutOfStock
+                  ? 'out'
+                  : stock <= 5
+                  ? 'low'
+                  : 'in'
               }`}
             >
               {isOutOfStock
@@ -276,12 +366,16 @@ const ToyDetails = () => {
           </div>
 
           <div className="toy-price-row">
-            <span className="toy-current-price">${price.toFixed(2)}</span>
+            <span className="toy-current-price">
+              ${price.toFixed(2)}
+            </span>
+
             {compareAtPrice && Number(compareAtPrice) > price && (
               <>
                 <span className="toy-compare-price">
                   ${Number(compareAtPrice).toFixed(2)}
                 </span>
+
                 <span className="toy-save-badge">
                   Save ${(Number(compareAtPrice) - price).toFixed(2)}
                 </span>
@@ -291,22 +385,29 @@ const ToyDetails = () => {
 
           <p className="toy-short-desc">{description}</p>
 
+          {/* Quick Specifications */}
           <div className="toy-quick-specs">
+
             <div className="toy-quick-spec-item">
               <span className="spec-label">Age Range</span>
               <span className="spec-value">{ageRange}</span>
             </div>
+
             <div className="toy-quick-spec-item">
               <span className="spec-label">Material</span>
               <span className="spec-value">{material}</span>
             </div>
+
             <div className="toy-quick-spec-item">
               <span className="spec-label">Dimensions</span>
               <span className="spec-value">{dimensions}</span>
             </div>
+
           </div>
 
+          {/* Cart Actions */}
           <div className="toy-cart-actions">
+
             {quantityInCart === 0 ? (
               <button
                 type="button"
@@ -318,15 +419,22 @@ const ToyDetails = () => {
               </button>
             ) : (
               <div className="toy-qty-stepper">
+
                 <button
                   type="button"
                   className="qty-btn"
-                  onClick={() => removeFromCart && removeFromCart(productId)}
+                  onClick={() =>
+                    removeFromCart && removeFromCart(productId)
+                  }
                   aria-label="Decrease quantity"
                 >
                   &minus;
                 </button>
-                <span className="qty-count">{quantityInCart} in cart</span>
+
+                <span className="qty-count">
+                  {quantityInCart} in cart
+                </span>
+
                 <button
                   type="button"
                   className="qty-btn"
@@ -336,13 +444,17 @@ const ToyDetails = () => {
                 >
                   +
                 </button>
+
               </div>
             )}
+
           </div>
 
+          {/* Highlights */}
           {Array.isArray(toy.Highlights) && toy.Highlights.length > 0 && (
             <div className="toy-highlights">
               <h3>Key Highlights</h3>
+
               <ul>
                 {toy.Highlights.map((point, i) => (
                   <li key={i}>{point}</li>
@@ -350,31 +462,43 @@ const ToyDetails = () => {
               </ul>
             </div>
           )}
+
         </div>
       </div>
 
+      {/* Product Description and Specifications */}
       <div className="toy-details-lower">
+
         <div className="toy-long-description">
           <h2>About This Toy</h2>
           <p>{longDescription}</p>
         </div>
 
-        {toy.Specifications && Object.keys(toy.Specifications).length > 0 && (
-          <div className="toy-specs-card">
-            <h2>Specifications</h2>
-            <table className="toy-specs-table">
-              <tbody>
-                {Object.entries(toy.Specifications).map(([label, val]) => (
-                  <tr key={label}>
-                    <th>{label}</th>
-                    <td>{String(val)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {toy.Specifications &&
+          Object.keys(toy.Specifications).length > 0 && (
+            <div className="toy-specs-card">
+              <h2>Specifications</h2>
+
+              <table className="toy-specs-table">
+                <tbody>
+                  {Object.entries(toy.Specifications).map(([label, val]) => (
+                    <tr key={label}>
+                      <th>{label}</th>
+                      <td>{String(val)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
       </div>
+
+      {/* Customer Reviews */}
+      <ReviewSection
+        onReviewSubmitted={handleReviewSubmitted}
+      />
+
     </section>
   );
 };

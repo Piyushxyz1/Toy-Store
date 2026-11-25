@@ -1,0 +1,348 @@
+/* ==========================================================================
+   AllList — Luminous Studio Boutique (Light Theme)
+   ========================================================================== */
+
+:root {
+  --bg-canvas: #f8f7f4;
+  --bg-surface: #ffffff;
+  --bg-tint: #f2efe9;
+  --ink-primary: #14171f;
+  --ink-secondary: #4b5262;
+  --ink-muted: #7c8494;
+  --accent: #e05a2b;
+  --accent-deep: #b84219;
+  --accent-soft: rgba(224, 90, 43, 0.1);
+  --accent-border: rgba(224, 90, 43, 0.24);
+  --border-subtle: rgba(20, 23, 31, 0.08);
+  --border-hover: rgba(20, 23, 31, 0.16);
+  --shadow-card:
+    0 10px 28px -10px rgba(20, 23, 31, 0.08),
+    0 2px 6px -1px rgba(20, 23, 31, 0.04);
+  --shadow-float:
+    0 22px 44px -14px rgba(20, 23, 31, 0.14),
+    0 6px 14px -4px rgba(20, 23, 31, 0.06);
+  --radius-card: 22px;
+  --radius-sm: 14px;
+  --radius-pill: 999px;
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.all-list-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(820px 380px at 15% 0%, rgba(224, 90, 43, 0.08), transparent 65%),
+    radial-gradient(760px 380px at 90% 10%, rgba(37, 99, 235, 0.06), transparent 65%),
+    var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 52px 28px 92px;
+}
+
+.all-list-page > section,
+.all-list-page > header,
+.all-list-page > .all-list-empty {
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ==========================================================================
+   Hero Header
+   ========================================================================== */
+.all-list-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 48px 44px;
+  margin-bottom: 32px;
+  border-radius: var(--radius-card);
+  background:
+    linear-gradient(135deg, #ffffff 0%, #fffcf7 100%);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.all-list-hero::after {
+  content: "";
+  position: absolute;
+  top: -90px;
+  right: -70px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(224, 90, 43, 0.12) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.all-list-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-deep);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.all-list-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.all-list-hero h1 {
+  position: relative;
+  margin: 0 0 10px;
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--ink-primary);
+}
+
+.all-list-subtitle {
+  position: relative;
+  margin: 0 0 16px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--accent-deep);
+}
+
+.all-list-description {
+  position: relative;
+  max-width: 74ch;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.72;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Introduction Band
+   ========================================================================== */
+.all-list-intro {
+  margin-bottom: 32px;
+  padding: 30px 34px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 4px 16px -6px rgba(20, 23, 31, 0.05);
+}
+
+.all-list-intro h2,
+.all-list-highlights h2,
+.products-header h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: var(--ink-primary);
+}
+
+.all-list-intro p {
+  max-width: 76ch;
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.75;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Highlights Grid
+   ========================================================================== */
+.all-list-highlights {
+  margin-bottom: 52px;
+}
+
+.highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.highlight-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 8px -4px rgba(20, 23, 31, 0.05);
+  transition:
+    transform 280ms var(--ease-smooth),
+    border-color 280ms var(--ease-smooth),
+    box-shadow 280ms var(--ease-smooth);
+}
+
+.highlight-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-card);
+}
+
+.highlight-check {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-deep);
+  font-size: 0.82rem;
+  font-weight: 800;
+  margin-top: 1px;
+}
+
+.highlight-card p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.58;
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   Products Section & FoodItems Grid
+   ========================================================================== */
+.products-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 26px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.products-header h2 {
+  margin: 0;
+}
+
+.products-count {
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-secondary);
+  font-size: 0.84rem;
+  font-weight: 650;
+  box-shadow: 0 2px 6px -2px rgba(20, 23, 31, 0.05);
+}
+
+.category-products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 26px;
+  align-items: stretch;
+}
+
+.category-products-grid .food-item {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition:
+    transform 320ms var(--ease-smooth),
+    border-color 320ms var(--ease-smooth),
+    box-shadow 320ms var(--ease-smooth);
+}
+
+.category-products-grid .food-item:hover {
+  transform: translateY(-5px);
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-float);
+}
+
+.category-products-grid .food-item-img {
+  transition: transform 420ms var(--ease-smooth);
+}
+
+.category-products-grid .food-item:hover .food-item-img {
+  transform: scale(1.035);
+}
+
+.category-products-grid .food-item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.category-products-grid .food-item-price {
+  margin-top: auto;
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Empty / Not Found State
+   ========================================================================== */
+.all-list-empty {
+  text-align: center;
+  padding: 68px 24px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px dashed rgba(20, 23, 31, 0.16);
+  box-shadow: var(--shadow-card);
+}
+
+.all-list-empty h2 {
+  margin: 0 0 8px;
+  font-size: 1.45rem;
+  color: var(--ink-primary);
+}
+
+.all-list-empty p {
+  margin: 0;
+  font-size: 0.975rem;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 768px) {
+  .all-list-page {
+    padding: 32px 16px 72px;
+  }
+
+  .all-list-hero {
+    padding: 30px 22px;
+    border-radius: 18px;
+  }
+
+  .all-list-intro {
+    padding: 22px 20px;
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .category-products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (max-width: 420px) {
+  .category-products-grid {
+    grid-template-columns: 1fr;
+  }
+}
