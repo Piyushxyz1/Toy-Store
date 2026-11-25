@@ -1,8 +1,8 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { StoreContext } from '../../context/StoreContext';
-import { toysData } from '../../data/toysData';
-import './ToyDetails.css';
+import { toysData } from '../../assets/toydetail';
+import './toydetails.css';
 
 const resolveImageSrc = (img, url) => {
   if (!img) return '';
