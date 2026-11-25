@@ -15,6 +15,7 @@ import ToyMenu from "./pages/toymenu/ToyMenu";
 import Blogs from "./pages/blogdetail/blogpage/Blogs";
 import Contact from "./pages/contact/contact";
 import Welcome from "./pages/welcome/Welcome";
+import ToyDetails from "./pages/toydetails/ToyDetails";
 
 import { useContext } from "react";
 import { StoreContext } from "./context/StoreContext";
@@ -85,6 +86,7 @@ const App = () => {
               <Route path="/verify" element={<Verify />} />
 
               <Route path="/myorders" element={<MyOrders />} />
+              <Route path="/toy/:id" element={<ToyDetails />} />
             </Route>
 
             <Route path="/contact" element={<Contact />} />
