@@ -10,7 +10,7 @@ import { userModel } from "../models/userModel.js";
 export const addReview = async (req, res) => {
   try {
     const { productId, rating, comment } = req.body;
-    const userId = req.userId;
+    const userId = req.body.userId;
     console.log(productId)
 
     // Validate product ID
