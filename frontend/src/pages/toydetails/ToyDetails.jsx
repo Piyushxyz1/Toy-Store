@@ -1,8 +1,8 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { StoreContext } from '../../context/StoreContext';
-import { toysData } from '../../assets/toydetail';
-import './toydetails.css';
+import { toysData } from '../../data/toysData';
+import './ToyDetails.css';
 
 const resolveImageSrc = (img, url) => {
   if (!img) return '';
@@ -10,6 +10,32 @@ const resolveImageSrc = (img, url) => {
   const base = (url || '').replace(/\/+$/, '');
   const file = String(img).replace(/^\/+/, '');
   return base ? `${base}/images/${file}` : `/images/${file}`;
+};
+
+// Always builds a multi-image gallery + rich specs even if backend only sends 1 Image
+const attachFrontendDetails = (backendItem) => {
+  if (!backendItem) return null;
+
+  const itemCategory = String(
+    backendItem.Category || backendItem.category || ''
+  ).toLowerCase();
+
+  // Match by Category from toysData, or fall back to toysData[0] so Gallery is NEVER empty
+  const template =
+    toysData.find((t) => t._id === (backendItem._id || backendItem.id)) ||
+    toysData.find((t) => t.Category.toLowerCase() === itemCategory) ||
+    toysData[0];
+
+  const mainBackendImg = backendItem.Image || backendItem.image;
+  const extraTemplateImgs = (template.Gallery || []).filter(
+    (img) => img !== mainBackendImg
+  );
+
+  return {
+    ...template,
+    ...backendItem,
+    Gallery: [mainBackendImg, ...extraTemplateImgs].filter(Boolean),
+  };
 };
 
 const ToyDetails = () => {
@@ -27,27 +53,17 @@ const ToyDetails = () => {
     removeFromCart,
   } = context;
 
-  const catalog = useMemo(() => {
-    const combined = [
-      ...(Array.isArray(toy_list) ? toy_list : []),
-      ...(Array.isArray(food_list) ? food_list : []),
-      ...toysData,
-    ];
-    const seen = new Set();
-    return combined.filter((entry) => {
-      const key = entry?._id || entry?.id;
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }, [toy_list, food_list]);
-
   const [toy, setToy] = useState(() => {
     const stateItem = location.state?.item;
     if (stateItem && (stateItem._id === id || stateItem.id === id)) {
-      return stateItem;
+      return attachFrontendDetails(stateItem);
     }
-    return catalog.find((entry) => (entry._id || entry.id) === id) || null;
+    const found =
+      (Array.isArray(toy_list) ? toy_list : []).find((e) => e._id === id) ||
+      (Array.isArray(food_list) ? food_list : []).find((e) => e._id === id) ||
+      toysData.find((e) => e._id === id);
+
+    return attachFrontendDetails(found);
   });
 
   const [activeImgIndex, setActiveImgIndex] = useState(0);
@@ -60,14 +76,18 @@ const ToyDetails = () => {
 
     const stateItem = location.state?.item;
     if (stateItem && (stateItem._id === id || stateItem.id === id)) {
-      setToy(stateItem);
+      setToy(attachFrontendDetails(stateItem));
       setLoading(false);
       return;
     }
 
-    const localMatch = catalog.find((entry) => (entry._id || entry.id) === id);
-    if (localMatch) {
-      setToy(localMatch);
+    const listMatch =
+      (Array.isArray(toy_list) ? toy_list : []).find((e) => e._id === id) ||
+      (Array.isArray(food_list) ? food_list : []).find((e) => e._id === id) ||
+      toysData.find((e) => e._id === id);
+
+    if (listMatch) {
+      setToy(attachFrontendDetails(listMatch));
       setLoading(false);
       return;
     }
@@ -87,7 +107,8 @@ const ToyDetails = () => {
       })
       .then((data) => {
         if (!active) return;
-        setToy(data.data || data.toy || data);
+        const raw = data.data || data.toy || data;
+        setToy(attachFrontendDetails(raw));
       })
       .catch((err) => {
         if (!active) return;
@@ -100,7 +121,7 @@ const ToyDetails = () => {
     return () => {
       active = false;
     };
-  }, [id, url, catalog, location.state]);
+  }, [id, url, toy_list, food_list, location.state]);
 
   if (loading) {
     return (
@@ -149,14 +170,7 @@ const ToyDetails = () => {
   const reviewCount = toy.ReviewCount ?? toy.reviewCount ?? 24;
   const sku = toy.sku || toy.SKU || productId;
 
-  const rawGallery =
-    Array.isArray(toy.Gallery) && toy.Gallery.length > 0
-      ? toy.Gallery
-      : Array.isArray(toy.gallery) && toy.gallery.length > 0
-      ? toy.gallery
-      : [toy.Image || toy.image].filter(Boolean);
-
-  const galleryUrls = rawGallery.map((src) => resolveImageSrc(src, url));
+  const galleryUrls = (toy.Gallery || []).map((src) => resolveImageSrc(src, url));
   const mainImageSrc = galleryUrls[activeImgIndex] || galleryUrls[0] || '';
   const quantityInCart = cartItems[productId] || 0;
   const isOutOfStock = stock <= 0;
@@ -168,15 +182,10 @@ const ToyDetails = () => {
       </button>
 
       <div className="toy-details-grid">
-        {/* Left: Image Gallery */}
         <div className="toy-gallery">
           <div className="toy-main-image-wrap">
             {mainImageSrc ? (
-              <img
-                src={mainImageSrc}
-                alt={name}
-                className="toy-main-image"
-              />
+              <img src={mainImageSrc} alt={name} className="toy-main-image" />
             ) : (
               <div className="toy-image-placeholder">No image available</div>
             )}
@@ -199,7 +208,6 @@ const ToyDetails = () => {
           )}
         </div>
 
-        {/* Right: Product Info & Purchase Controls */}
         <div className="toy-info-panel">
           <div className="toy-meta-top">
             <span className="toy-category-badge">{category}</span>
@@ -303,7 +311,6 @@ const ToyDetails = () => {
         </div>
       </div>
 
-      {/* Bottom: Full Description & Specifications Table */}
       <div className="toy-details-lower">
         <div className="toy-long-description">
           <h2>About This Toy</h2>
