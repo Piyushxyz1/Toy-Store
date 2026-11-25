@@ -12,7 +12,7 @@ const FoodItems = ({ item }) => {
 
   const handleOpenDetails = () => {
     // Optionally pass `item` in route state for instant display before fetch completes
-    navigate(`/food/${_id}`, { state: { item } });
+    navigate(`/toy/${_id}`, { state: { item } });
   };
 
   return (
