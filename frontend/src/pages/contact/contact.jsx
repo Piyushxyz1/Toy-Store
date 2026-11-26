@@ -275,9 +275,6 @@ const Contact = () => {
                   {loading ? "Sending..." : "Send Message"}
                 </span>
 
-                <span className="submit-arrow">
-                  ↗
-                </span>
               </button>
 
               <p className="form-note">

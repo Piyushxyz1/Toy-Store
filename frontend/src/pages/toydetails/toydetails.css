@@ -133,7 +133,7 @@
 
 .toy-category-badge {
   background: #fff7ed;
-  color: #c2410c;
+  color: rgb(255, 107, 107);
   border: 1px solid #fed7aa;
   padding: 3px 10px;
   border-radius: 999px;
@@ -268,7 +268,7 @@
   padding: 13px 22px;
   border: none;
   border-radius: 10px;
-  background: #ea580c;
+  background: rgb(255, 107, 107);
   color: #ffffff;
   font-size: 1rem;
   font-weight: 600;

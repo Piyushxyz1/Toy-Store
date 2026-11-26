@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import {
@@ -14,11 +15,14 @@ import {
 } from "lucide-react";
 import "./App.css";
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL; // Update to match your Express server port
-const API_BASE = `${BACKEND_URL}/api/toys`; // Update if your router mount path differs
+const BACKEND_URL = (
+  import.meta.env.VITE_BACKEND_URL || "http://localhost:8000"
+).replace(/\/$/, "");
+
+const API_BASE = `${BACKEND_URL}/api/toys`;
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("add"); // "add" | "list"
+  const [activeTab, setActiveTab] = useState("add");
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = "success") => {
@@ -46,6 +50,7 @@ export default function App() {
           <div className="brand-icon">
             <Package size={20} />
           </div>
+
           <div>
             <div className="brand-title">ToyStore</div>
             <div className="brand-subtitle">Admin Panel</div>
@@ -84,11 +89,19 @@ export default function App() {
 }
 
 /* ============================================================================
-   ADD TOY FORM (POST /add)
+   ADD TOY FORM
+   POST /api/toys/add
+
+   Main image: image
+   Gallery images: gallery (maximum 5)
    ============================================================================ */
+
 function AddToyForm({ showToast }) {
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(null);
+
+  const [galleryImages, setGalleryImages] = useState([]);
+
   const [loading, setLoading] = useState(false);
 
   const [data, setData] = useState({
@@ -107,56 +120,175 @@ function AddToyForm({ showToast }) {
     "Remote Control Cars",
     "Outdoor",
     "Legos",
-    "Sports"
-
+    "Sports",
   ];
 
+  // Main image selection
   const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setImage(file);
-      setPreview(URL.createObjectURL(file));
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    if (preview) {
+      URL.revokeObjectURL(preview);
     }
+
+    setImage(file);
+    setPreview(URL.createObjectURL(file));
   };
 
+  // Gallery image selection
+  const handleGalleryChange = (e) => {
+    const files = Array.from(e.target.files || []);
+
+    if (galleryImages.length + files.length > 5) {
+      showToast(
+        "You can upload a maximum of 5 gallery images.",
+        "error"
+      );
+
+      e.target.value = "";
+      return;
+    }
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    const invalidFile = files.find(
+      (file) => !allowedTypes.includes(file.type)
+    );
+
+    if (invalidFile) {
+      showToast(
+        "Only JPG, PNG and WEBP images are allowed.",
+        "error"
+      );
+
+      e.target.value = "";
+      return;
+    }
+
+    const newImages = files.map((file) => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }));
+
+    setGalleryImages((prev) => [...prev, ...newImages]);
+
+    e.target.value = "";
+  };
+
+  // Remove gallery image
+  const removeGalleryImage = (index) => {
+    setGalleryImages((prev) => {
+      const imageToRemove = prev[index];
+
+      if (imageToRemove) {
+        URL.revokeObjectURL(imageToRemove.preview);
+      }
+
+      return prev.filter((_, i) => i !== index);
+    });
+  };
+
+  // Form input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setData((prev) => ({ ...prev, [name]: value }));
+
+    setData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
+  // Reset form
+  const resetForm = () => {
+    if (preview) {
+      URL.revokeObjectURL(preview);
+    }
+
+    galleryImages.forEach((item) => {
+      URL.revokeObjectURL(item.preview);
+    });
+
+    setData({
+      Name: "",
+      Description: "",
+      Price: "",
+      Category: "Action Figures",
+    });
+
+    setImage(null);
+    setPreview(null);
+    setGalleryImages([]);
+  };
+
+  // Submit product
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!image) {
-      showToast("Please upload a toy image.", "error");
+      showToast(
+        "Please upload a main product image.",
+        "error"
+      );
+      return;
+    }
+
+    if (
+      !Number.isFinite(Number(data.Price)) ||
+      Number(data.Price) <= 0
+    ) {
+      showToast("Please enter a valid product price.", "error");
       return;
     }
 
     setLoading(true);
+
     try {
       const formData = new FormData();
-      formData.append("Name", data.Name);
-      formData.append("Description", data.Description);
+
+      // Product information
+      formData.append("Name", data.Name.trim());
+      formData.append("Description", data.Description.trim());
       formData.append("Price", Number(data.Price));
       formData.append("Category", data.Category);
-      formData.append("image", image); // Matches multer upload.single('image')
 
-      const response = await axios.post(`${API_BASE}/add`, formData);
+      // Main product image
+      formData.append("image", image);
 
-      if (response.data.sucess || response.status === 200) {
-        showToast(response.data.message || "Toy added successfully!", "success");
-        setData({
-          Name: "",
-          Description: "",
-          Price: "",
-          Category: "Action Figures",
-        });
-        setImage(null);
-        setPreview(null);
+      // Additional gallery images
+      galleryImages.forEach((item) => {
+        formData.append("gallery", item.file);
+      });
+
+      const response = await axios.post(
+        `${API_BASE}/add`,
+        formData
+      );
+
+      if (response.data.success) {
+        showToast(
+          response.data.message || "Toy added successfully!",
+          "success"
+        );
+
+        resetForm();
+      } else {
+        showToast(
+          response.data.message || "Failed to add toy.",
+          "error"
+        );
       }
     } catch (error) {
-      console.error(error);
+      console.error("Add toy error:", error);
+
       showToast(
-        error.response?.data?.message || "Failed to add toy. Check server.",
+        error.response?.data?.message ||
+          "Failed to add toy. Check server.",
         "error"
       );
     } finally {
@@ -169,6 +301,7 @@ function AddToyForm({ showToast }) {
       <div className="page-header">
         <div>
           <h2 className="page-title">Add New Toy</h2>
+
           <p className="page-subtitle">
             Upload product details and imagery to publish to your storefront.
           </p>
@@ -176,37 +309,124 @@ function AddToyForm({ showToast }) {
       </div>
 
       <form onSubmit={handleSubmit} className="card">
-        {/* Image Upload */}
+        {/* =====================================================
+            MAIN PRODUCT IMAGE
+        ====================================================== */}
+
         <div className="form-group">
-          <label className="form-label">Product Image</label>
+          <label className="form-label">
+            Main Product Image *
+          </label>
+
           <label htmlFor="image-upload" className="upload-box">
             {preview ? (
               <div className="preview-container">
-                <img src={preview} alt="Preview" className="preview-img" />
-                <div className="preview-overlay">Click to replace image</div>
+                <img
+                  src={preview}
+                  alt="Main product preview"
+                  className="preview-img"
+                />
+
+                <div className="preview-overlay">
+                  Click to replace image
+                </div>
               </div>
             ) : (
               <>
                 <div className="upload-icon-circle">
                   <UploadCloud size={24} />
                 </div>
-                <span className="upload-text-main">Click to upload image</span>
-                <span className="upload-text-sub">PNG, JPG, or WEBP</span>
+
+                <span className="upload-text-main">
+                  Click to upload main image
+                </span>
+
+                <span className="upload-text-sub">
+                  PNG, JPG, or WEBP
+                </span>
               </>
             )}
+
             <input
               id="image-upload"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handleImageChange}
               className="hidden-input"
             />
           </label>
         </div>
 
-        {/* Name */}
+        {/* =====================================================
+            GALLERY IMAGES
+        ====================================================== */}
+
+        <div className="form-group">
+          <label className="form-label">
+            Gallery Images (Optional — Maximum 5)
+          </label>
+
+          <label
+            htmlFor="gallery-upload"
+            className="upload-box"
+          >
+            <div className="upload-icon-circle">
+              <UploadCloud size={24} />
+            </div>
+
+            <span className="upload-text-main">
+              Click to upload gallery images
+            </span>
+
+            <span className="upload-text-sub">
+              Select up to {5 - galleryImages.length} more images
+            </span>
+
+            <input
+              id="gallery-upload"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={handleGalleryChange}
+              className="hidden-input"
+              disabled={galleryImages.length >= 5}
+            />
+          </label>
+
+          {/* Gallery previews */}
+          {galleryImages.length > 0 && (
+            <div className="gallery-preview-grid">
+              {galleryImages.map((item, index) => (
+                <div
+                  className="gallery-preview-item"
+                  key={`${item.file.name}-${index}`}
+                >
+                  <img
+                    src={item.preview}
+                    alt={`Gallery preview ${index + 1}`}
+                  />
+
+                  <button
+                    type="button"
+                    className="gallery-remove-btn"
+                    onClick={() => removeGalleryImage(index)}
+                    aria-label={`Remove gallery image ${index + 1}`}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* =====================================================
+            TOY NAME
+        ====================================================== */}
+
         <div className="form-group">
           <label className="form-label">Toy Name</label>
+
           <input
             type="text"
             name="Name"
@@ -218,9 +438,13 @@ function AddToyForm({ showToast }) {
           />
         </div>
 
-        {/* Description */}
+        {/* =====================================================
+            DESCRIPTION
+        ====================================================== */}
+
         <div className="form-group">
           <label className="form-label">Description</label>
+
           <textarea
             name="Description"
             value={data.Description}
@@ -231,12 +455,17 @@ function AddToyForm({ showToast }) {
           />
         </div>
 
-        {/* Category & Price */}
+        {/* =====================================================
+            CATEGORY AND PRICE
+        ====================================================== */}
+
         <div className="form-row form-group">
           <div>
             <label className="form-label">Category</label>
+
             <div className="input-wrapper">
               <Tag size={16} className="input-icon" />
+
               <select
                 name="Category"
                 value={data.Category}
@@ -254,12 +483,14 @@ function AddToyForm({ showToast }) {
 
           <div>
             <label className="form-label">Price</label>
+
             <div className="input-wrapper">
               <DollarSign size={16} className="input-icon" />
+
               <input
                 type="number"
                 name="Price"
-                min="0"
+                min="0.01"
                 step="0.01"
                 value={data.Price}
                 onChange={handleChange}
@@ -271,7 +502,13 @@ function AddToyForm({ showToast }) {
           </div>
         </div>
 
-        <button type="submit" disabled={loading} className="btn-primary">
+        {/* SUBMIT BUTTON */}
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="btn-primary"
+        >
           {loading ? "Uploading..." : "Add Toy to Store"}
         </button>
       </form>
@@ -280,21 +517,35 @@ function AddToyForm({ showToast }) {
 }
 
 /* ============================================================================
-   INVENTORY LIST (GET /lists & POST /removefromcart)
+   INVENTORY LIST
+   GET /api/toys/lists
+   POST /api/toys/removefromcart
    ============================================================================ */
+
 function ToyList({ showToast }) {
   const [toys, setToys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
+  // Fetch inventory
   const fetchToys = async () => {
     setLoading(true);
+
     try {
       const response = await axios.get(`${API_BASE}/lists`);
-      setToys(Array.isArray(response.data) ? response.data : []);
+
+      setToys(
+        Array.isArray(response.data)
+          ? response.data
+          : []
+      );
     } catch (error) {
-      console.error(error);
-      showToast("Error fetching toy inventory.", "error");
+      console.error("Fetch toys error:", error);
+
+      showToast(
+        "Error fetching toy inventory.",
+        "error"
+      );
     } finally {
       setLoading(false);
     }
@@ -304,30 +555,57 @@ function ToyList({ showToast }) {
     fetchToys();
   }, []);
 
+  // Remove toy
   const handleRemove = async (toyId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to remove this toy?"
+    );
+
+    if (!confirmed) return;
+
     try {
-      const response = await axios.post(`${API_BASE}/removefromcart`, {
-        id: toyId,
-      });
-      showToast(response.data.message || "Toy removed", "success");
-      setToys((prev) => prev.filter((item) => item._id !== toyId));
+      const response = await axios.post(
+        `${API_BASE}/removefromcart`,
+        { id: toyId }
+      );
+
+      showToast(
+        response.data.message || "Toy removed successfully.",
+        "success"
+      );
+
+      setToys((prev) =>
+        prev.filter((item) => item._id !== toyId)
+      );
     } catch (error) {
-      console.error(error);
-      showToast("Failed to delete toy.", "error");
+      console.error("Remove toy error:", error);
+
+      showToast(
+        error.response?.data?.message ||
+          "Failed to delete toy.",
+        "error"
+      );
     }
   };
 
-  const filteredToys = toys.filter(
-    (toy) =>
-      toy.Name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      toy.Category?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Search filter
+  const filteredToys = toys.filter((toy) => {
+    const name = toy.Name?.toLowerCase() || "";
+    const category = toy.Category?.toLowerCase() || "";
+    const search = searchTerm.toLowerCase();
+
+    return (
+      name.includes(search) ||
+      category.includes(search)
+    );
+  });
 
   return (
     <div>
       <div className="page-header">
         <div>
           <h2 className="page-title">Toy Inventory</h2>
+
           <p className="page-subtitle">
             Manage existing products ({toys.length} total items)
           </p>
@@ -335,6 +613,7 @@ function ToyList({ showToast }) {
 
         <div className="input-wrapper search-box">
           <Search size={16} className="input-icon" />
+
           <input
             type="text"
             placeholder="Search by name or category..."
@@ -347,7 +626,9 @@ function ToyList({ showToast }) {
 
       <div className="table-card">
         {loading ? (
-          <div className="empty-state">Loading inventory...</div>
+          <div className="empty-state">
+            Loading inventory...
+          </div>
         ) : filteredToys.length === 0 ? (
           <div className="empty-state">
             No toys found. Try adding a new product!
@@ -360,34 +641,49 @@ function ToyList({ showToast }) {
                   <th>Product</th>
                   <th>Category</th>
                   <th>Price</th>
-                  <th style={{ textAlign: "right" }}>Action</th>
+                  <th style={{ textAlign: "right" }}>
+                    Action
+                  </th>
                 </tr>
               </thead>
+
               <tbody>
                 {filteredToys.map((toy) => (
                   <tr key={toy._id}>
                     <td>
                       <div className="product-cell">
                         <img
-                          src={`${BACKEND_URL}/uploads/${toy.Image}`}
+                          src={`${BACKEND_URL}/images/${toy.Image}`}
                           alt={toy.Name}
                           onError={(e) => {
-                            e.target.src = `${BACKEND_URL}/uploads/${toy.Image}`;
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = "/placeholder.png";
                           }}
                           className="product-thumb"
                         />
+
                         <div>
-                          <div className="product-name">{toy.Name}</div>
-                          <div className="product-desc">{toy.Description}</div>
+                          <div className="product-name">
+                            {toy.Name}
+                          </div>
+
+                          <div className="product-desc">
+                            {toy.Description}
+                          </div>
                         </div>
                       </div>
                     </td>
+
                     <td>
-                      <span className="category-badge">{toy.Category}</span>
+                      <span className="category-badge">
+                        {toy.Category}
+                      </span>
                     </td>
+
                     <td className="price-cell">
                       ${Number(toy.Price).toFixed(2)}
                     </td>
+
                     <td style={{ textAlign: "right" }}>
                       <button
                         onClick={() => handleRemove(toy._id)}

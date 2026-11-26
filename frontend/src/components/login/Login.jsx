@@ -179,7 +179,6 @@ const Login = ({ setShowLogin }) => {
               ? "Create your account"
               : "Sign in to your account"}
           </span>
-          {!loading && <span className="login-submit-arrow">↗</span>}
         </button>
 
         <div className="login-popup-condition">

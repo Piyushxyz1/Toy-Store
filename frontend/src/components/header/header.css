@@ -1,7 +1,7 @@
 
 
 .header {
-  --hero-coral: #f2654b;
+  --hero-coral: rgb(255, 107, 107);
   --hero-ink: #202c35;
   --hero-paper: #faf9f6;
 
@@ -132,16 +132,8 @@
 
 .gradient-text {
   display: inline-block;
-
   color: var(--hero-coral);
-
-  background: linear-gradient(
-    100deg,
-    #ff9a7f 0%,
-    #f2654b 55%,
-    #e95647 100%
-  );
-
+  background: rgb(255, 107, 107);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;

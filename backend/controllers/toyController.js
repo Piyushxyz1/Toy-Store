@@ -1,61 +1,124 @@
-import { toyModel } from "../models/toymodel.js"
-import fs from "fs"
 
+import { toyModel } from "../models/toymodel.js";
+import fs from "fs";
+import path from "path";
 
+const deleteUploadedFile = (filename) => {
+  if (!filename) return;
 
-export const addtoy =(async(req,res)=>{
+  const filePath = path.join(process.cwd(), "uploads", filename);
 
-    let  image_filename = req.file.filename
-    const toy = new toyModel({
-     Name: req.body.Name,
-     Description:req.body.Description,
-     Price: req.body.Price,
-     Image: image_filename,
-     Category: req.body.Category
-    })
-
-    const {Name} = toy
-
-try {
-  await toy.save()
-  res.status(200).json({sucess:true,message:`${Name}'s are added to products`})
-} catch (error) {
-    console.log(error)
-    res.status(500).json({message:'error occured'})
-}
-
-})
-
- export const toylist = async(req,res)=>{
-  
-    try {
-      const lists = await toyModel.find({});
-      res.status(200).json(lists)
-    
-  } catch (error) {
-    console.log(error)
-    res.status(500)
+  if (fs.existsSync(filePath)) {
+    fs.unlinkSync(filePath);
   }
+};
 
-}
-
-// Remove Toys
-
-export const removetoys = async(req,res)=>{
-
+// Add Toy
+export const addtoy = async (req, res) => {
   try {
-    const toys = await toyModel.findById(req.body.id);
-    fs.unlink(`uploads/${toys.image}`,()=>{
-    }) 
-    await toyModel.findByIdAndDelete(req.body.id)
-    res.json({message:`${toys.Name} removed succesfully`})
-    // const response =  await  axios.post(`${url}/api/toys/removefromcart`,{id:foodId})  -- this is the post request coming from frontend
-    
-  
+    const mainImage = req.files?.image?.[0];
+    const galleryFiles = req.files?.gallery || [];
+
+    if (!mainImage) {
+      return res.status(400).json({
+        success: false,
+        message: "Main product image is required",
+      });
+    }
+
+    const galleryFilenames = galleryFiles.map(
+      (file) => file.filename
+    );
+
+    const toy = new toyModel({
+      Name: req.body.Name,
+      Description: req.body.Description,
+      Price: Number(req.body.Price),
+      Category: req.body.Category,
+      Image: mainImage.filename,
+      Gallery: galleryFilenames,
+    });
+
+    await toy.save();
+
+    res.status(201).json({
+      success: true,
+      message: `${toy.Name} added successfully`,
+      toy,
+    });
   } catch (error) {
-    console.log(error)
-    res.status(500)
+    console.log("Add toy error:", error);
+
+    // Remove uploaded files if saving fails
+    if (req.files?.image) {
+      req.files.image.forEach((file) =>
+        deleteUploadedFile(file.filename)
+      );
+    }
+
+    if (req.files?.gallery) {
+      req.files.gallery.forEach((file) =>
+        deleteUploadedFile(file.filename)
+      );
+    }
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to add toy",
+    });
   }
+};
 
-}
+// Get All Toys
+export const toylist = async (req, res) => {
+  try {
+    const lists = await toyModel.find({}).sort({ createdAt: -1 });
 
+    res.status(200).json(lists);
+  } catch (error) {
+    console.log("Toy list error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch toys",
+    });
+  }
+};
+
+// Remove Toy
+export const removetoys = async (req, res) => {
+  try {
+    const toy = await toyModel.findById(req.body.id);
+
+    if (!toy) {
+      return res.status(404).json({
+        success: false,
+        message: "Toy not found",
+      });
+    }
+
+    // Delete main image
+    deleteUploadedFile(toy.Image);
+
+    // Delete gallery images
+    if (toy.Gallery?.length > 0) {
+      toy.Gallery.forEach((filename) => {
+        deleteUploadedFile(filename);
+      });
+    }
+
+    await toyModel.findByIdAndDelete(req.body.id);
+
+    res.status(200).json({
+      success: true,
+      message: `${toy.Name} removed successfully`,
+    });
+  } catch (error) {
+    console.log("Remove toy error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to remove toy",
+    });
+  }
+};

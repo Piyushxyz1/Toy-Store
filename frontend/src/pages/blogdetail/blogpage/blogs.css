@@ -9,7 +9,7 @@
   --paper: #fbfaf7;
   --paper-dark: #f0ede6;
   --white: #ffffff;
-  --accent: #f2654b;
+  --accent:rgb(255, 107, 107);
   --line: #dedbd3;
 
   min-height: 100vh;

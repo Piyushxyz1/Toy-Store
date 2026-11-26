@@ -250,47 +250,6 @@
   align-items: stretch;
 }
 
-.category-products-grid .food-item {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  border-radius: 20px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-  transition:
-    transform 320ms var(--ease-smooth),
-    border-color 320ms var(--ease-smooth),
-    box-shadow 320ms var(--ease-smooth);
-}
-
-.category-products-grid .food-item:hover {
-  transform: translateY(-5px);
-  border-color: var(--border-hover);
-  box-shadow: var(--shadow-float);
-}
-
-.category-products-grid .food-item-img {
-  transition: transform 420ms var(--ease-smooth);
-}
-
-.category-products-grid .food-item:hover .food-item-img {
-  transform: scale(1.035);
-}
-
-.category-products-grid .food-item-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.category-products-grid .food-item-price {
-  margin-top: auto;
-  color: var(--accent-deep);
-  font-weight: 700;
-}
-
 /* ==========================================================================
    Empty / Not Found State
    ========================================================================== */
