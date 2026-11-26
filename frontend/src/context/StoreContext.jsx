@@ -1,194 +1,626 @@
 
-import { createContext, useEffect, useState } from "react";
-import { food_list } from "../assets/assets";
-import axios from "axios";
-import { toast } from "react-toastify";
+import React, { useContext, useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { StoreContext } from '../../context/StoreContext';
+import ReviewSection from '../../components/reviewsection/ReviewSection';
+import './toydetails.css';
 
-export const StoreContext = createContext(null);
+const FALLBACK_GALLERY = [
+  'https://images.pexels.com/photos/163036/mario-luigi-yoschi-figures-163036.jpeg?auto=compress&cs=tinysrgb&w=800',
+  'https://images.pexels.com/photos/3661193/pexels-photo-3661193.jpeg?auto=compress&cs=tinysrgb&w=800',
+  'https://images.pexels.com/photos/35619/capri-ford-oldtimer-automotive.jpg?auto=compress&cs=tinysrgb&w=800',
+];
 
-const StoreContextProvider = ({ children }) => {
-  const [cartItems, setCartItems] = useState({});
-  const [list, setList] = useState([]);
+// Resolve backend image filenames into accessible image URLs
+const resolveImageSrc = (img, url) => {
+  if (!img || typeof img !== 'string') return '';
 
-  const url = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
+  const trimmed = img.trim();
 
-  const [token, setToken] = useState(
-    localStorage.getItem("token") || ""
+  if (!trimmed) return '';
+
+  // Already hosted image URL
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith('data:')
+  ) {
+    return trimmed;
+  }
+
+  const base = (url || '').replace(/\/+$/, '');
+  const file = trimmed.replace(/^\/+/, '');
+
+  return base
+    ? `${base}/images/${file}`
+    : `/images/${file}`;
+};
+
+// Use actual product data from MongoDB
+const attachFrontendDetails = (backendItem) => {
+  if (!backendItem) return null;
+
+  const mainImage =
+    backendItem.Image ||
+    backendItem.image ||
+    '';
+
+  const gallery = Array.isArray(backendItem.Gallery)
+    ? backendItem.Gallery
+    : Array.isArray(backendItem.gallery)
+    ? backendItem.gallery
+    : [];
+
+  // Main image first, followed by additional gallery images
+  const combinedGallery = Array.from(
+    new Set(
+      [mainImage, ...gallery].filter(
+        (img) => typeof img === 'string' && img.trim()
+      )
+    )
   );
 
-  // Fetch all products
-  const fetchList = async () => {
-    try {
-      const response = await axios.get(url + "/api/toys/lists");
+  return {
+    ...backendItem,
 
-      setList(response.data);
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching products:", error);
-      throw error;
-    }
+    Image: mainImage,
+    Gallery: combinedGallery,
+
+    Highlights: Array.isArray(backendItem.Highlights)
+      ? backendItem.Highlights
+      : [],
+
+    Specifications:
+      backendItem.Specifications &&
+      typeof backendItem.Specifications === 'object'
+        ? backendItem.Specifications
+        : {},
+
+    LongDescription:
+      backendItem.LongDescription ||
+      backendItem.Description ||
+      '',
   };
+};
 
-  // Fetch user's cart
-  const fetchCartData = async (authToken) => {
-    try {
-      const response = await axios.post(
-        url + "/api/cart/getcart",
-        {},
-        {
-          headers: { token: authToken },
-        }
-      );
+const ToyDetails = () => {
+  const { id } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
 
-      const cartDetails = response.data?.getCartDetails;
+  const {
+    url,
+    list = [],
+    cartItems = {},
+    addToCart,
+    removeFromCart,
+    fetchList,
+  } = useContext(StoreContext);
 
-      // Ensure cartItems always remains an object
-      if (
-        cartDetails &&
-        typeof cartDetails === "object" &&
-        !Array.isArray(cartDetails)
-      ) {
-        setCartItems(cartDetails);
-      } else {
-        setCartItems({});
-        console.error("Invalid cart response:", response.data);
-      }
-    } catch (error) {
-      console.error("Error fetching cart:", error);
-      setCartItems({});
-    }
-  };
+  const findInList = (items) =>
+    Array.isArray(items)
+      ? items.find(
+          (entry) =>
+            String(entry._id || entry.id) === String(id)
+        )
+      : null;
 
-  // Calculate total cart amount
-  const totalAmount = () => {
-    let totalPrice = 0;
+  const [toy, setToy] = useState(() => {
+    const stateItem = location.state?.item;
 
-    for (let item in cartItems) {
-      if (cartItems[item] > 0) {
-        const product = list.find((p) => p._id === item);
-
-        if (product) {
-          totalPrice += Number(product.Price) * cartItems[item];
-        }
-      }
+    if (
+      stateItem &&
+      String(stateItem._id || stateItem.id) === String(id)
+    ) {
+      return attachFrontendDetails(stateItem);
     }
 
-    return totalPrice;
-  };
+    const matched = findInList(list);
 
-  // Load products and cart when application starts
+    return matched
+      ? attachFrontendDetails(matched)
+      : null;
+  });
+
+  const [activeImgIndex, setActiveImgIndex] = useState(0);
+  const [loading, setLoading] = useState(!toy);
+  const [error, setError] = useState(null);
+
+  // Load product from StoreContext or fetch it from backend
   useEffect(() => {
-    const loadItems = async () => {
+    let active = true;
+
+    setActiveImgIndex(0);
+    setError(null);
+
+    const stateItem = location.state?.item;
+
+    if (
+      stateItem &&
+      String(stateItem._id || stateItem.id) === String(id)
+    ) {
+      setToy(attachFrontendDetails(stateItem));
+      setLoading(false);
+
+      return () => {
+        active = false;
+      };
+    }
+
+    const matched = findInList(list);
+
+    if (matched) {
+      setToy(attachFrontendDetails(matched));
+      setLoading(false);
+
+      return () => {
+        active = false;
+      };
+    }
+
+    const loadProduct = async () => {
       try {
-        await fetchList();
+        setLoading(true);
 
-        const savedToken = localStorage.getItem("token");
+        let products = list;
 
-        if (savedToken) {
-          setToken(savedToken);
-          await fetchCartData(savedToken);
+        // Fetch product list if it is not available
+        if (
+          !Array.isArray(products) ||
+          products.length === 0
+        ) {
+          if (typeof fetchList !== 'function') {
+            throw new Error('Product service is unavailable.');
+          }
+
+          products = await fetchList();
         }
-      } catch (error) {
-        console.error("Error loading store data:", error);
+
+        if (!active) return;
+
+        const foundProduct = findInList(products);
+
+        if (foundProduct) {
+          setToy(attachFrontendDetails(foundProduct));
+        } else {
+          setToy(null);
+        }
+      } catch (err) {
+        if (!active) return;
+
+        console.error('Product details error:', err);
+
+        setError(
+          err.message || 'Could not load product details.'
+        );
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
       }
     };
 
-    loadItems();
-  }, []);
+    loadProduct();
 
-  // Add product to cart
-  const addToCart = async (itemId) => {
-    if (!token) {
-      toast.error(
-        "Please create an account or login to add products to your cart"
-      );
-      return;
-    }
+    return () => {
+      active = false;
+    };
+  }, [id, list, location.state, fetchList]);
 
-    setCartItems((prev) => ({
-      ...prev,
-      [itemId]: (prev[itemId] || 0) + 1,
-    }));
+  // Update product rating after a customer submits a review
+  const handleReviewSubmitted = (averageRating, numReviews) => {
+    setToy((prev) => {
+      if (!prev) return prev;
 
-    try {
-      await axios.post(
-        url + "/api/cart/addtocart",
-        { itemId },
-        {
-          headers: { token },
-        }
-      );
-
-      toast.success("Item added to cart");
-    } catch (error) {
-      console.error("Error adding item to cart:", error);
-
-      // Restore previous cart state if API request fails
-      setCartItems((prev) => ({
+      return {
         ...prev,
-        [itemId]: Math.max((prev[itemId] || 1) - 1, 0),
-      }));
-
-      toast.error("Could not add item to cart");
-    }
+        averageRating,
+        numReviews,
+      };
+    });
   };
 
-  // Remove product from cart
-  const removeFromCart = async (itemId) => {
-    if (!token) {
-      toast.error("Please create an account or login to continue");
-      return;
-    }
+  if (loading) {
+    return (
+      <div className="toy-details-state">
+        <p>Loading product details...</p>
+      </div>
+    );
+  }
 
-    if (!cartItems[itemId]) return;
+  if (error) {
+    return (
+      <div className="toy-details-state">
+        <p className="toy-error">{error}</p>
 
-    setCartItems((prev) => ({
-      ...prev,
-      [itemId]: Math.max((prev[itemId] || 0) - 1, 0),
-    }));
+        <button
+          className="toy-back-btn"
+          onClick={() => navigate(-1)}
+        >
+          Go Back
+        </button>
+      </div>
+    );
+  }
 
-    try {
-      await axios.post(
-        url + "/api/cart/removefromcart",
-        { itemId },
-        {
-          headers: { token },
-        }
-      );
+  if (!toy) {
+    return (
+      <div className="toy-details-state">
+        <h2>Toy Not Found</h2>
 
-      toast.success("Item removed from cart");
-    } catch (error) {
-      console.error("Error removing item from cart:", error);
+        <p>
+          The product you are looking for is unavailable or has been moved.
+        </p>
 
-      // Restore previous quantity if API request fails
-      setCartItems((prev) => ({
-        ...prev,
-        [itemId]: (prev[itemId] || 0) + 1,
-      }));
+        <button
+          className="toy-back-btn"
+          onClick={() => navigate('/')}
+        >
+          Back to Store
+        </button>
+      </div>
+    );
+  }
 
-      toast.error("Could not remove item from cart");
-    }
-  };
+  // Product information
+  const productId = toy._id || toy.id;
 
-  const contextValue = {
-    food_list,
-    cartItems,
-    setCartItems,
-    addToCart,
-    removeFromCart,
-    totalAmount,
-    url,
-    token,
-    setToken,
-    list,
-    fetchList,
-  };
+  const name = toy.Name || toy.name || 'Untitled Toy';
+
+  const price = Number(toy.Price ?? toy.price ?? 0);
+
+  const compareAtPrice =
+    toy.CompareAtPrice ??
+    toy.compareAtPrice ??
+    null;
+
+  const description =
+    toy.Description ||
+    toy.description ||
+    '';
+
+  const longDescription =
+    toy.LongDescription ||
+    toy.longDescription ||
+    description;
+
+  const category =
+    toy.Category ||
+    toy.category ||
+    'Toys';
+
+  const brand =
+    toy.Brand ||
+    toy.brand ||
+    'Featured Brand';
+
+  const ageRange =
+    toy.AgeRange ||
+    toy.ageRange ||
+    'All Ages';
+
+  const material =
+    toy.Material ||
+    toy.material ||
+    'Standard Toy Grade';
+
+  const dimensions =
+    toy.Dimensions ||
+    toy.dimensions ||
+    'Standard';
+
+  const stock =
+    typeof toy.Stock === 'number'
+      ? toy.Stock
+      : 15;
+
+  // Dynamic ratings from MongoDB
+  const rating = Number(toy.averageRating ?? 0);
+
+  const reviewCount = Number(toy.numReviews ?? 0);
+
+  const sku =
+    toy.sku ||
+    toy.SKU ||
+    productId;
+
+  // Resolve main image and gallery images
+  const galleryUrls = (toy.Gallery || [])
+    .map((src) => resolveImageSrc(src, url))
+    .filter(Boolean);
+
+  const mainImageSrc =
+    galleryUrls[activeImgIndex] ||
+    galleryUrls[0] ||
+    '';
+
+  const quantityInCart = cartItems[productId] || 0;
+
+  const isOutOfStock = stock <= 0;
 
   return (
-    <StoreContext.Provider value={contextValue}>
-      {children}
-    </StoreContext.Provider>
+    <section className="toy-details-page">
+
+      <button
+        className="toy-back-btn"
+        onClick={() => navigate(-1)}
+      >
+        &larr; Back
+      </button>
+
+      <div className="toy-details-grid">
+
+        {/* Product Gallery */}
+        <div className="toy-gallery">
+
+          <div className="toy-main-image-wrap">
+            {mainImageSrc ? (
+              <img
+                src={mainImageSrc}
+                alt={name}
+                className="toy-main-image"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = FALLBACK_GALLERY[0];
+                }}
+              />
+            ) : (
+              <div className="toy-image-placeholder">
+                No image available
+              </div>
+            )}
+          </div>
+
+          {galleryUrls.length > 1 && (
+            <div
+              className="toy-thumbnails"
+              style={{
+                display: 'flex',
+                gap: '10px',
+                marginTop: '12px',
+                flexWrap: 'wrap',
+              }}
+            >
+              {galleryUrls.map((imgSrc, idx) => (
+                <button
+                  key={`${imgSrc}-${idx}`}
+                  type="button"
+                  className={`toy-thumb-btn ${
+                    idx === activeImgIndex ? 'active' : ''
+                  }`}
+                  onClick={() => setActiveImgIndex(idx)}
+                  style={{
+                    width: '76px',
+                    height: '64px',
+                    padding: 0,
+                    border:
+                      idx === activeImgIndex
+                        ? '2px solid #ea580c'
+                        : '2px solid #cbd5e1',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    background: '#f1f5f9',
+                  }}
+                >
+                  <img
+                    src={imgSrc}
+                    alt={`${name} view ${idx + 1}`}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      display: 'block',
+                    }}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src =
+                        FALLBACK_GALLERY[
+                          idx % FALLBACK_GALLERY.length
+                        ];
+                    }}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Product Information */}
+        <div className="toy-info-panel">
+
+          <div className="toy-meta-top">
+            <span className="toy-category-badge">
+              {category}
+            </span>
+
+            <span className="toy-brand-text">
+              {brand}
+            </span>
+
+            <span className="toy-sku-text">
+              SKU: {sku}
+            </span>
+          </div>
+
+          <h1 className="toy-title">{name}</h1>
+
+          {/* Dynamic Product Rating */}
+          <div className="toy-rating-row">
+            <span className="toy-rating-score">
+              ★ {rating > 0 ? rating.toFixed(1) : 'No ratings'}
+            </span>
+
+            <span className="toy-review-count">
+              ({reviewCount} customer reviews)
+            </span>
+
+            <span
+              className={`toy-stock-pill ${
+                isOutOfStock
+                  ? 'out'
+                  : stock <= 5
+                  ? 'low'
+                  : 'in'
+              }`}
+            >
+              {isOutOfStock
+                ? 'Out of Stock'
+                : stock <= 5
+                ? `Only ${stock} left`
+                : `In Stock (${stock} available)`}
+            </span>
+          </div>
+
+          <div className="toy-price-row">
+            <span className="toy-current-price">
+              ${price.toFixed(2)}
+            </span>
+
+            {compareAtPrice &&
+              Number(compareAtPrice) > price && (
+                <>
+                  <span className="toy-compare-price">
+                    ${Number(compareAtPrice).toFixed(2)}
+                  </span>
+
+                  <span className="toy-save-badge">
+                    Save $
+                    {(
+                      Number(compareAtPrice) - price
+                    ).toFixed(2)}
+                  </span>
+                </>
+              )}
+          </div>
+
+          <p className="toy-short-desc">
+            {description}
+          </p>
+
+          {/* Quick Specifications */}
+          <div className="toy-quick-specs">
+
+            <div className="toy-quick-spec-item">
+              <span className="spec-label">Age Range</span>
+              <span className="spec-value">{ageRange}</span>
+            </div>
+
+            <div className="toy-quick-spec-item">
+              <span className="spec-label">Material</span>
+              <span className="spec-value">{material}</span>
+            </div>
+
+            <div className="toy-quick-spec-item">
+              <span className="spec-label">Dimensions</span>
+              <span className="spec-value">{dimensions}</span>
+            </div>
+
+          </div>
+
+          {/* Cart Actions */}
+          <div className="toy-cart-actions">
+
+            {quantityInCart === 0 ? (
+              <button
+                type="button"
+                className="toy-add-btn"
+                disabled={isOutOfStock}
+                onClick={() =>
+                  addToCart && addToCart(productId)
+                }
+              >
+                {isOutOfStock ? 'Sold Out' : 'Add to Cart'}
+              </button>
+            ) : (
+              <div className="toy-qty-stepper">
+
+                <button
+                  type="button"
+                  className="qty-btn"
+                  onClick={() =>
+                    removeFromCart &&
+                    removeFromCart(productId)
+                  }
+                  aria-label="Decrease quantity"
+                >
+                  &minus;
+                </button>
+
+                <span className="qty-count">
+                  {quantityInCart} in cart
+                </span>
+
+                <button
+                  type="button"
+                  className="qty-btn"
+                  disabled={quantityInCart >= stock}
+                  onClick={() =>
+                    addToCart && addToCart(productId)
+                  }
+                  aria-label="Increase quantity"
+                >
+                  +
+                </button>
+
+              </div>
+            )}
+
+          </div>
+
+          {/* Highlights */}
+          {Array.isArray(toy.Highlights) &&
+            toy.Highlights.length > 0 && (
+              <div className="toy-highlights">
+                <h3>Key Highlights</h3>
+
+                <ul>
+                  {toy.Highlights.map((point, i) => (
+                    <li key={i}>{point}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+        </div>
+      </div>
+
+      {/* Product Description and Specifications */}
+      <div className="toy-details-lower">
+
+        <div className="toy-long-description">
+          <h2>About This Toy</h2>
+          <p>{longDescription}</p>
+        </div>
+
+        {toy.Specifications &&
+          Object.keys(toy.Specifications).length > 0 && (
+            <div className="toy-specs-card">
+              <h2>Specifications</h2>
+
+              <table className="toy-specs-table">
+                <tbody>
+                  {Object.entries(toy.Specifications).map(
+                    ([label, val]) => (
+                      <tr key={label}>
+                        <th>{label}</th>
+                        <td>{String(val)}</td>
+                      </tr>
+                    )
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+      </div>
+
+      {/* Customer Reviews */}
+      <ReviewSection
+        onReviewSubmitted={handleReviewSubmitted}
+      />
+
+    </section>
   );
 };
 
-export default StoreContextProvider;
+export default ToyDetails;
