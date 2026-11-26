@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const toySchema = new mongoose.Schema(
@@ -51,10 +50,15 @@ const toySchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    Stock: {
+      type: Number,
+      required: true,
+      default: 15,
+      min: 0,
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export const toyModel =
-  mongoose.models.toyModel ||
-  mongoose.model("toyModel", toySchema);
+  mongoose.models.toyModel || mongoose.model("toyModel", toySchema);
