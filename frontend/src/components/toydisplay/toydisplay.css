@@ -46,9 +46,9 @@
 
 .food-display-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(240px, 1fr));
-  gap: 30px;
-  row-gap: 50px;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 20px;
+  row-gap: 30px;
 }
 
 .load-more-container {
