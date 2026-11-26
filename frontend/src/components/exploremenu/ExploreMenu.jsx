@@ -1,43 +1,56 @@
-import React, { useState } from 'react';
-import "./exploremenu.css";
+import React from 'react';
+import './exploremenu.css';
 import { menu_list } from '../../assets/assets';
 
 const ExploreMenu = ({ category, setCategory }) => {
   return (
-    <div className='explore-menu' id="explore-menu">
+    <section className="explore-menu" id="explore-menu" aria-labelledby="explore-menu-heading">
       <div className="explore-menu-header">
         <span className="explore-menu-badge">Our Collection</span>
-        <h2>Explore Our <span className="highlight">Premium</span> Menu</h2>
-        <p className='explore-menu-text'>
+        <h2 id="explore-menu-heading">
+          Explore Our <span className="highlight">Premium</span> Menu
+        </h2>
+        <p className="explore-menu-text">
           Discover handpicked toys designed to spark creativity and joy in every child
         </p>
       </div>
 
-      <div className="explore-menu-list">
-        {menu_list.map((items, index) => {
-          const isActive = category === items.menu_name;
+      <div className="explore-menu-list" role="tablist" aria-label="Toy categories">
+        {menu_list.map((item, index) => {
+          const isActive = category === item.menu_name;
+          const itemKey = item.id ?? item.menu_name ?? index;
+
           return (
-            <div
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isActive}
               className={`explore-menu-item ${isActive ? 'active' : ''}`}
-              key={index}
-              onClick={() => setCategory(isActive ? "all" : items.menu_name)}
+              key={itemKey}
+              onClick={() => setCategory(isActive ? 'all' : item.menu_name)}
             >
-              <div className="menu-item-image-wrapper">
-                <img
-                  src={items.menu_image}
-                  alt={items.menu_name}
-                  className="menu-item-image"
-                />
-                {isActive && <div className="active-indicator"></div>}
-              </div>
-              <p className="menu-item-name">{items.menu_name}</p>
-              {isActive && <div className="menu-item-underline"></div>}
-            </div>
+              <span className="menu-item-image-wrapper">
+                <span className="menu-item-image-inner">
+                  <img
+                    src={item.menu_image}
+                    alt={item.menu_name}
+                    className="menu-item-image"
+                  />
+                </span>
+                {isActive && (
+                  <span className="active-indicator" aria-hidden="true">
+                    ✓
+                  </span>
+                )}
+              </span>
+
+              <span className="menu-item-name">{item.menu_name}</span>
+              <span className="menu-item-underline" aria-hidden="true" />
+            </button>
           );
         })}
       </div>
-
-    </div>
+    </section>
   );
 };
 
