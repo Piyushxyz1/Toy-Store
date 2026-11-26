@@ -1,6 +1,6 @@
 
 import { createContext, useEffect, useState } from "react";
-import { food_list } from "../assets/assets";
+import { menu_list} from "../assets/assets";
 import axios from "axios";
 import { toast } from "react-toastify";
 
@@ -171,7 +171,7 @@ const StoreContextProvider = ({ children }) => {
   };
 
   const contextValue = {
-    food_list,
+    menu_list,
     cartItems,
     setCartItems,
     addToCart,

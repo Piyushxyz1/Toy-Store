@@ -116,9 +116,11 @@ const seedToys = async () => {
         },
         { upsert: true }
       );
+      console.log(toy.Name)
     }
 
     console.log(`Successfully seeded ${toys.length} products.`);
+    console.log("DB:", mongoose.connection.name, "Collection:", toyModel.collection.name);
   } catch (error) {
     console.error("Seeding failed:", error);
   } finally {
