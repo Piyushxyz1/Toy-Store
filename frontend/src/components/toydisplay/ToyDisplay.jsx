@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 const ToyDisplay = ({ category }) => {
   const { list } = useContext(StoreContext);
   const navigate = useNavigate();
-  const [visibleCount, setVisibleCount] = useState(6);
+  const [visibleCount, setVisibleCount] = useState(9);
   const itemsPerPage = 9;
 
   // Filter items by category
