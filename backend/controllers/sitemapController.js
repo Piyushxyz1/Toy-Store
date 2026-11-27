@@ -1,5 +1,5 @@
 
-import toyModel from "../models/toymodel.js";
+import { toyModel } from "../models/toymodel.js";
 
 const FRONTEND_URL =
   "https://toy-store-frontend-2.onrender.com";

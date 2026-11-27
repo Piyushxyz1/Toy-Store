@@ -10,7 +10,7 @@ import cartRoutes from "./routes/cartRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import contactRouter from "./routes/contactRoutes.js";
 import reviewRouter from "./routes/reviewRoutes.js";
-import sitemapRouter from "./routes/sitemapRoute.js";
+import sitemapRouter from "./routes/sitemapRoutes.js";
 import path from "path";
 
 configDotenv();
