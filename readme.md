@@ -1,4 +1,4 @@
-# Toy Store - MERN Stack A full-stack toy e-commerce application built using the MERN stack.
+# Toy Store - A full-stack toy e-commerce application built using the MERN stack.
 
  The platform provides a complete shopping experience, allowing users to browse toys, create accounts, manage their shopping carts, and place orders with Stripe test payment integration. The application also includes a dedicated Admin Dashboard that allows administrators to manage the product catalog by adding and removing products, keeping the store inventory manageable through a centralized interface.
 
