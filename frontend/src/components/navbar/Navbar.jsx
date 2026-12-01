@@ -9,7 +9,7 @@ import { toast } from "react-toastify";
 
 const TOY_CATEGORIES = [
   {
-    name: "Building Blocks & Legos",
+    name: "Building Blocks",
     badge: "Popular",
     tagline: "Creative bricks, city sets & STEM builds",
     ages: "Ages 5+",
