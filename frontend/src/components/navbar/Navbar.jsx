@@ -24,14 +24,7 @@ const TOY_CATEGORIES = [
     path: "/category?category=Action%20Figures",
     categoryKey: "Action Figures",
   },
-  {
-    name: "Dolls & Plush",
-    badge: "Soft & Cozy",
-    tagline: "Cuddly companions, plushies & playsets",
-    ages: "Ages 0+",
-    path: "/category?category=Dolls%20%26%20Plush",
-    categoryKey: "Dolls & Plush",
-  },
+  
   {
     name: "Board Games",
     badge: "Family Pick",
