@@ -780,18 +780,7 @@
     background 0.22s ease;
 }
 
-.mega-category-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: rgb(255, 107, 107);
-  opacity: 0;
-  transform: scaleX(0.4);
-  transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
+
 
 .mega-category-card:hover {
   transform: translateY(-3px);
@@ -1054,7 +1043,6 @@
 @media (prefers-reduced-motion: reduce) {
   .mega-menu-panel,
   .mega-category-card,
-  .mega-category-card::before,
   .mega-age-item,
   .mega-quick-link,
   .mega-feature-box,

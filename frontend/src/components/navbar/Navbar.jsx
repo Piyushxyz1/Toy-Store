@@ -59,13 +59,6 @@ const TOY_CATEGORIES = [
   },
 ];
 
-const AGE_GROUPS = [
-  { label: "0–2 Yrs (Toddler)", path: "/menu?age=0-2" },
-  { label: "3–5 Yrs (Preschool)", path: "/menu?age=3-5" },
-  { label: "6–8 Yrs (Kids)", path: "/menu?age=6-8" },
-  { label: "9+ Yrs (Collectors & Big Kids)", path: "/menu?age=9-plus" },
-];
-
 const Navbar = ({ setShowLogin, showLogin }) => {
   const [menu, setMenu] = useState("home");
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
@@ -416,28 +409,7 @@ const Navbar = ({ setShowLogin, showLogin }) => {
 
             {/* AGE GROUPS AND STORE PAGES */}
             <div className="mega-col-sidebar">
-              {/* SHOP BY AGE */}
-              <div className="mega-subblock">
-                <h5 className="mega-subblock-title">
-                  Shop by Age
-                </h5>
-
-                <div className="mega-age-list">
-                  {AGE_GROUPS.map((age) => (
-                    <button
-                      key={age.label}
-                      type="button"
-                      className="mega-age-item"
-                      onClick={() =>
-                        handleMegaNavigate(age.path)
-                      }
-                    >
-                      <span>{age.label}</span>
-                      <span>→</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+           
 
               {/* STORE PAGES */}
               <div className="mega-subblock">
