@@ -1,22 +1,35 @@
-# Toy Store - MERN Stack 
+# Toy Store - A full-stack toy e-commerce application built using the MERN stack.
 
-A full-stack toy e-commerce application built with the MERN stack. The application allows users to browse toys, securely create an account, manage their cart, and place orders. It also includes Stripe test payment integration for a complete checkout experience.
+ The platform provides a complete shopping experience, allowing users to browse toys, create accounts, manage their shopping carts, and place orders with Stripe test payment integration. The application also includes a dedicated Admin Dashboard that allows administrators to manage the product catalog by adding and removing products, keeping the store inventory manageable through a centralized interface.
 
 ## Features
 
+### Customer Features
 - User registration and login
-- JWT-based authentication
+- JWT-based authentication and protected routes
 - Browse and search toys
-- Add and remove items from the cart
+- Add and remove products from the shopping cart
 - Update cart quantities
 - Secure checkout with Stripe (Test Mode)
-- Prices displayed in Indian Rupees (INR)
-- Order placement and management
+- Order placement and order history
+- Product prices displayed in Indian Rupees (INR)
 - Responsive user interface
-- Admin panel for managing products and orders
+
+### Admin Dashboard
+- Dedicated admin dashboard
+- Add new products to the store
+- Manage existing products
+- Remove products from the catalog
+- Manage customer orders
+- Centralized product and order management
+
+### Payment Integration
+- Stripe Checkout integration (Test Mode)
+- Simulated payment processing
+- INR price display with currency conversion
 
 ## Tech Stack
-
+a
 ### Frontend
 - React
 - Vite
@@ -53,58 +66,9 @@ npm install
 Backend
 
 ```bash
-cd server
+cd backend
 npm install
 ```
-
-## Environment Variables
-
-Create a `.env` file inside the server directory.
-
-```env
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-STRIPE_SECRET_KEY=your_stripe_secret_key
-PORT=5000
-```
-
-## Running the Project
-
-Start the backend
-
-```bash
-cd server
-npm run server
-```
-
-Start the frontend
-
-```bash
-cd client
-npm run dev
-```
-
-Frontend:
-
-```
-http://localhost:5173
-```
-
-Backend:
-
-```
-http://localhost:5000
-```
-
-## Authentication
-
-Authentication is implemented using JSON Web Tokens (JWT). After logging in, a token is generated and used to protect routes such as the cart, checkout, and order history.
-
-## Payments
-
-The project integrates **Stripe Checkout in Test Mode**, allowing users to simulate payments using Stripe's test cards.
-
-Although Stripe internally processes the payment amount in its supported currency, the application displays product prices in **Indian Rupees (INR)** by converting the original dollar values before presenting them to users, providing a localized shopping experience.
 
 
 ## What I Learned
