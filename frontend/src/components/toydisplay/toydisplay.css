@@ -148,17 +148,58 @@
 }
 
 @media screen and (max-width: 480px) {
+  .food-display {
+    padding: 0 12px;
+    margin-top: 20px;
+  }
+
   .food-display-list {
-    grid-template-columns: 1fr;
-    gap: 25px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    row-gap: 18px;
   }
 
   .food-display h2 {
     font-size: 20px;
   }
 
+  .food-display-header {
+    margin-bottom: 20px;
+  }
+
+  .view-all-btn {
+    width: 100%;
+    padding: 9px 15px;
+    font-size: 12px;
+  }
+
   .load-more-container {
-    margin-top: 30px;
-    padding-top: 20px;
+    margin-top: 25px;
+    padding-top: 18px;
+    gap: 10px;
+  }
+
+  .load-more-btn {
+    width: 100%;
+    padding: 11px 20px;
+    font-size: 13px;
+  }
+
+  .item-count {
+    font-size: 11px;
+  }
+}
+
+/* Compact product cards on mobile */
+@media screen and (max-width: 480px) {
+  .food-display-list > * {
+    min-width: 0;
+  }
+
+  .food-display-list img {
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
   }
 }
