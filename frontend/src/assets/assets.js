@@ -10,7 +10,7 @@ import sports from  './basketball-menu.jpg'
 import batman from "./batman-lego.jpg"
 import harrypotter from  './harry-potter.jpg'
 import boardgames from "./chameleon.jpg"
-import menu_7 from "./chameleon.jpg"
+import menu_7 from "./building-blocks.avif"
 import menu_8 from "./basketball-menu.jpg"
 import add_icon_white from './add_icon_white.png'
 import add_icon_green from './add_icon_green.png'
