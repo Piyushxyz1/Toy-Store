@@ -317,6 +317,11 @@
 }
 
 @media (max-width: 480px) {
+
+  
+  .explore-menu-list {
+    gap: 0px;
+  }
   .explore-menu-item {
     min-width: 82px;
     padding: 8px 6px;
