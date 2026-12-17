@@ -315,26 +315,28 @@
     right: 1px;
   }
 }
-
 @media (max-width: 480px) {
-
-  
   .explore-menu-list {
     gap: 0px;
     padding: 0px 0px 0px !important;
   }
+
   .explore-menu-item {
-    min-width: 82px;
-    padding: 8px 6px;
+    min-width: 76px;
+    padding: 8px 4px;
   }
 
   .menu-item-image-wrapper {
-    width: 64px;
-    height: 64px;
+    width: 60px;
+    height: 60px;
   }
 
   .menu-item-image-inner {
     padding: 2px;
+  }
+
+  .menu-item-name {
+    font-size: 12px;
   }
 
   .explore-menu-badge {
