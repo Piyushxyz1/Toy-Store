@@ -185,3 +185,18 @@
     padding: 15px;
   }
 }
+
+
+
+@media screen and (max-width: 482px) {
+  .menu-page {
+    padding:0px 0px !important;
+  }
+
+  .menu-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 25px;
+    row-gap: 40px;
+  }
+
+}
