@@ -321,6 +321,7 @@
   
   .explore-menu-list {
     gap: 0px;
+    padding: 12px 8px 18px;
   }
   .explore-menu-item {
     min-width: 82px;
