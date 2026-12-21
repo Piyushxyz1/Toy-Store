@@ -27,17 +27,7 @@
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.all-list-page {
-  min-height: 100vh;
-  background:
-    radial-gradient(820px 380px at 15% 0%, rgba(224, 90, 43, 0.08), transparent 65%),
-    radial-gradient(760px 380px at 90% 10%, rgba(37, 99, 235, 0.06), transparent 65%),
-    var(--bg-canvas);
-  color: var(--ink-primary);
-  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  padding: 52px 28px 92px;
-}
+
 
 .all-list-page > section,
 .all-list-page > header,
