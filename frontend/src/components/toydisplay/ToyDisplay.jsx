@@ -6,7 +6,7 @@ import FoodItems from '../fooditems/FoodItems';
 import { useNavigate } from 'react-router-dom';
 
 const ToyDisplay = ({ category }) => {
-  const { list } = useContext(StoreContext);
+  const { list, loading} = useContext(StoreContext);
   const navigate = useNavigate();
   const [visibleCount, setVisibleCount] = useState(9);
   const itemsPerPage = 9;
@@ -32,6 +32,21 @@ const ToyDisplay = ({ category }) => {
   const handleViewAll = () => {
     navigate('/menu', { state: { category } });
   };
+
+    if (loading) {
+    return (
+      <div className="all-list-page">
+        <div className="all-list-empty">
+          <h2>Loading Products...</h2>
+          <p>
+            Our server is hosted on Render and may take a few moments to wake up
+            after a period of inactivity. Please wait while we fetch your
+            products.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className='food-display' id='food-display'>
