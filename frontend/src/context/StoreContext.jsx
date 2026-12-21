@@ -8,6 +8,7 @@ export const StoreContext = createContext(null);
 
 const StoreContextProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState({});
+  const [loading, setLoading] = useState(true);
   const [list, setList] = useState([]);
 
   const url = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
@@ -17,17 +18,21 @@ const StoreContextProvider = ({ children }) => {
   );
 
   // Fetch all products
-  const fetchList = async () => {
-    try {
-      const response = await axios.get(url + "/api/toys/lists");
+const fetchList = async () => {
+  try {
+    setLoading(true);
 
-      setList(response.data);
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching products:", error);
-      throw error;
-    }
-  };
+    const response = await axios.get(url + "/api/toys/lists");
+
+    setList(response.data);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching products:", error);
+    throw error;
+  } finally {
+    setLoading(false);
+  }
+};
 
   // Fetch user's cart
   const fetchCartData = async (authToken) => {
@@ -182,6 +187,7 @@ const StoreContextProvider = ({ children }) => {
     setToken,
     list,
     fetchList,
+     loading,
   };
 
   return (

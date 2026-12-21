@@ -1,22 +1,36 @@
 import { useContext } from "react";
 import { useSearchParams } from "react-router-dom";
 import { categoryData } from "./list.js";
-import { StoreContext } from "../../context/StoreContext.jsx"; 
-import FoodItems from "../../components/fooditems/FoodItems.jsx"; 
+import { StoreContext } from "../../context/StoreContext.jsx";
+import FoodItems from "../../components/fooditems/FoodItems.jsx";
 import "./all-list.css";
 
 const AllList = () => {
   const [searchParams] = useSearchParams();
-  const { list } = useContext(StoreContext);
+  const { list, loading } = useContext(StoreContext);
 
   const selectedCategory = searchParams.get("category");
 
   const category = categoryData.find(
     (item) =>
       item.category?.trim().toLowerCase() ===
-      selectedCategory?.trim().toLowerCase()
+      selectedCategory?.trim().toLowerCase(),
   );
 
+  if (loading) {
+    return (
+      <div className="all-list-page">
+        <div className="all-list-empty">
+          <h2>Loading Products...</h2>
+          <p>
+            Our server is hosted on Render and may take a few moments to wake up
+            after a period of inactivity. Please wait while we fetch your
+            products.
+          </p>
+        </div>
+      </div>
+    );
+  }
   if (!category) {
     return (
       <div className="all-list-page">
@@ -32,7 +46,7 @@ const AllList = () => {
     ? list.filter(
         (toy) =>
           toy.Category?.trim().toLowerCase() ===
-          category.category?.trim().toLowerCase()
+          category.category?.trim().toLowerCase(),
       )
     : [];
 
